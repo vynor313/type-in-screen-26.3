@@ -3,9 +3,8 @@ package com.typeinscreen.mod;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -34,13 +33,20 @@ public class TypeInScreenMod implements ModInitializer {
         COLOR_MAP.put("gray", ChatFormatting.GRAY);
     }
 
-    private static final SuggestionProvider<CommandSourceStack> COLOR_SUGGESTIONS =
-            (context, builder) -> CommandSource.suggestMatching(COLOR_MAP.keySet(), builder);
+    private static final SuggestionProvider<CommandSourceStack> COLOR_SUGGESTIONS = (context, builder) -> {
+        String remaining = builder.getRemaining().toLowerCase();
+        for (String color : COLOR_MAP.keySet()) {
+            if (color.startsWith(remaining)) {
+                builder.suggest(color);
+            }
+        }
+        return builder.buildFuture();
+    };
 
     @Override
     public void onInitialize() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(
+        ServerLifecycleEvents.SERVER_STARTING.register(server ->
+                server.getCommands().getDispatcher().register(
                         Commands.literal("type")
                                 .then(Commands.argument("color", StringArgumentType.word())
                                         .suggests(COLOR_SUGGESTIONS)
