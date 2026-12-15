@@ -75,3 +75,6 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+base {
+    archivesName = "type-in-screen-2.0.0"
+}
